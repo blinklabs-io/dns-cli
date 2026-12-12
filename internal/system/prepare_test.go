@@ -56,6 +56,9 @@ func (f *FakeRunner) Apply(_ context.Context, workdir, inBlueprint, outBlueprint
 	if err := json.Unmarshal(raw, &bp); err != nil {
 		return err
 	}
+	if bp == nil {
+		return fmt.Errorf("null blueprint in %s", inPath)
+	}
 	// Assign a deterministic fake compiled code / hash per validator once fully applied.
 	key := validator
 	if _, ok := f.scripts[key]; !ok {
@@ -110,6 +113,17 @@ func (f *FakeRunner) Hash(_ context.Context, _, _, _, validator string) (string,
 		return "", fmt.Errorf("no hash for %s", validator)
 	}
 	return h, nil
+}
+
+func TestFakeRunnerApplyRejectsNullBlueprint(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "input.json"), []byte("null"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := NewFakeRunner().Apply(t.Context(), dir, "input.json", "output.json", "m", "v", "00")
+	if err == nil || !strings.Contains(err.Error(), "null blueprint") {
+		t.Fatalf("expected null blueprint error, got %v", err)
+	}
 }
 
 func TestPrepareDeploymentWithFakeAiken(t *testing.T) {
