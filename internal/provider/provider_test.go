@@ -7,9 +7,21 @@ import (
 	"github.com/blinklabs-io/dns-cli/internal/config"
 )
 
+func defaultProviderProfile(t *testing.T, network, provider string) config.Profile {
+	t.Helper()
+	doc, err := config.DefaultDocument(network, provider)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile, ok := doc.Profiles[network]
+	if !ok {
+		t.Fatalf("missing default profile for %s", network)
+	}
+	return profile
+}
+
 func TestNewRejectsUnknown(t *testing.T) {
-	doc, _ := config.DefaultDocument("preview", "utxorpc")
-	p := doc.Profiles["preview"]
+	p := defaultProviderProfile(t, "preview", "utxorpc")
 	p.Provider.Type = "ogmios"
 	_, err := New(&config.Effective{Name: "preview", Profile: p})
 	if err == nil {
@@ -18,8 +30,7 @@ func TestNewRejectsUnknown(t *testing.T) {
 }
 
 func TestNewUtxoRPC(t *testing.T) {
-	doc, _ := config.DefaultDocument("preview", "utxorpc")
-	p := doc.Profiles["preview"]
+	p := defaultProviderProfile(t, "preview", "utxorpc")
 	prov, err := New(&config.Effective{Name: "preview", Profile: p})
 	if err != nil {
 		t.Fatal(err)
@@ -83,8 +94,7 @@ func TestResolveBaseURLMissingEnv(t *testing.T) {
 }
 
 func TestNewUtxoRPCFromEnv(t *testing.T) {
-	doc, _ := config.DefaultDocument("preview", "utxorpc")
-	p := doc.Profiles["preview"]
+	p := defaultProviderProfile(t, "preview", "utxorpc")
 	p.Provider.BaseURL = ""
 	p.Provider.BaseURLEnv = "DNS_CLI_TEST_NEW_UTXORPC_URL"
 	t.Setenv(p.Provider.BaseURLEnv, "https://example.invalid")
@@ -149,8 +159,7 @@ func TestResolveUtxoRPCHeadersEmpty(t *testing.T) {
 }
 
 func TestNewBlockfrost(t *testing.T) {
-	doc, _ := config.DefaultDocument("preprod", "blockfrost")
-	p := doc.Profiles["preprod"]
+	p := defaultProviderProfile(t, "preprod", "blockfrost")
 	t.Setenv(p.Provider.ProjectIDEnv, "preprodFakeProjectIdValue0123456789")
 	prov, err := New(&config.Effective{Name: "preprod", Profile: p})
 	if err != nil {
@@ -162,8 +171,7 @@ func TestNewBlockfrost(t *testing.T) {
 }
 
 func TestNewBlockfrostFromBaseURLEnv(t *testing.T) {
-	doc, _ := config.DefaultDocument("preprod", "blockfrost")
-	p := doc.Profiles["preprod"]
+	p := defaultProviderProfile(t, "preprod", "blockfrost")
 	p.Provider.BaseURL = ""
 	p.Provider.BaseURLEnv = "DNS_CLI_TEST_BF_URL"
 	t.Setenv(p.Provider.BaseURLEnv, "https://cardano-preprod.blockfrost.io/api/v0")

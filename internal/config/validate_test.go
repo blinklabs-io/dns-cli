@@ -95,7 +95,10 @@ func TestParseUTxORef(t *testing.T) {
 }
 
 func TestActorRequiresExclusiveCredential(t *testing.T) {
-	doc, _ := DefaultDocument("preprod", "blockfrost")
+	doc, err := DefaultDocument("preprod", "blockfrost")
+	if err != nil {
+		t.Fatal(err)
+	}
 	p := doc.Profiles["preprod"]
 	a := p.Actors["registrar"]
 	a.MnemonicEnv = "DNS_CLI_X"
@@ -264,7 +267,10 @@ func TestLoadAcceptsBaseURLEnv(t *testing.T) {
 }
 
 func TestRedactedViewBaseURLEnv(t *testing.T) {
-	doc, _ := DefaultDocument("preview", "utxorpc")
+	doc, err := DefaultDocument("preview", "utxorpc")
+	if err != nil {
+		t.Fatal(err)
+	}
 	p := doc.Profiles["preview"]
 	p.Provider.BaseURL = ""
 	p.Provider.BaseURLEnv = "DNS_CLI_UTXORPC_URL"
